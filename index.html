@@ -3,78 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Validação de Reembolsos</title>
+    <title>Validador de Reembolsos - Fluxo Decisório</title>
     <style>
         :root {
-            --repsol-orange: #FF5D00;
-            --repsol-red: #E6332A;
-            --bg-color: #f4f7f9;
-            --text-dark: #2c3e50;
-            --success: #27ae60;
+            --primary: #2c3e50;
             --danger: #e74c3c;
+            --success: #27ae60;
+            --neutral: #95a5a6;
         }
 
         body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            background-color: var(--bg-color); 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background-color: #f0f2f5; 
             display: flex; 
             justify-content: center; 
             padding: 20px; 
-            margin: 0;
         }
 
         .container { 
             background: white; 
-            padding: 30px; 
+            padding: 25px; 
             border-radius: 12px; 
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
-            max-width: 550px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1); 
+            max-width: 450px; 
             width: 100%; 
         }
 
-        h2 { border-bottom: 2px solid #eee; padding-bottom: 10px; color: var(--text-dark); font-size: 22px; text-align: center;}
+        h2 { border-bottom: 2px solid #eee; padding-bottom: 10px; color: var(--primary); font-size: 20px; text-align: center; }
 
-        .section {
+        .step {
             padding: 15px;
             border-radius: 8px;
             margin-bottom: 15px;
-            border-left: 5px solid #ccc;
+            border-left: 5px solid var(--neutral);
+            background: #f8f9fa;
         }
 
-        .mandatory { border-left-color: var(--danger); background: #fff5f5; }
-        .scoring { border-left-color: var(--repsol-orange); background: #fdfaf8; }
+        .step-critical { border-left-color: var(--danger); background: #fff5f5; }
+        .step-score { border-left-color: #3498db; background: #f0f7ff; }
 
-        .label-group { display: block; margin-bottom: 15px; }
-        .label-text { display: block; font-weight: 700; margin-bottom: 8px; font-size: 14px; color: #444; }
+        .label-text { display: block; font-weight: bold; margin-bottom: 8px; font-size: 14px; color: #333; }
 
-        select, input[type="checkbox"] { cursor: pointer; }
-        
         select {
             width: 100%;
             padding: 10px;
             border-radius: 6px;
             border: 1px solid #ccc;
-            font-size: 14px;
-            background-color: white;
+            margin-bottom: 10px;
         }
 
         .rule-row { 
             display: flex; 
             align-items: center; 
             justify-content: space-between;
-            padding: 8px 10px;
-            border-bottom: 1px solid #eee;
+            padding: 10px;
+            border-bottom: 1px solid #dee2e6;
         }
 
         .rule-row:last-child { border-bottom: none; }
 
         #result {
             margin-top: 20px;
-            padding: 20px;
+            padding: 15px;
             border-radius: 8px;
             font-weight: bold;
             text-align: center;
-            font-size: 18px;
             display: none;
         }
 
@@ -82,70 +75,43 @@
         .status-no { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
         
         .hidden { display: none; }
-        .helper-text { font-size: 12px; color: #777; margin-top: 4px; display: block; }
-        .counter-badge {
-            background: var(--repsol-orange);
-            color: white;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 12px;
-        }
+        .badge { background: #3498db; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Validador de Exceção (Red Flag)</h2>
+    <h2>Validador de Red Flag</h2>
     
-    <div class="section mandatory">
-        <label class="label-group">
-            <span class="label-text">O cliente forneceu Prova Objetiva?</span>
-            <select id="hasEvidence" onchange="runLogic()">
-                <option value="">-- Selecionar --</option>
-                <option value="yes">Sim (Fotos, Recibos, Logs)</option>
-                <option value="no">Não / Recusa</option>
-            </select>
-            <small class="helper-text">Verificar se o recibo bate com o horário/vendedor.</small>
-        </label>
+    <div class="step step-critical">
+        <label class="label-text">1. O cliente forneceu Prova Objetiva?</label>
+        <select id="evidence" onchange="validateFlow()">
+            <option value="">-- Selecionar --</option>
+            <option value="yes">Sim</option>
+            <option value="no">Não</option>
+        </select>
     </div>
 
-    <div id="evaluationSection" class="hidden">
-        <div class="section scoring">
-            <span class="label-text">Pontuação de Validação (Mínimo 4 de 6):</span>
-            
-            <div class="rule-row">
-                <span>V1: Cliente Recorrente (2+ ordens)</span>
-                <input type="checkbox" class="score-check" onchange="runLogic()">
-            </div>
+    <div id="stepRefunds" class="step step-critical hidden">
+        <label class="label-text">2. Histórico de Refunds (Últimos 30 dias):</label>
+        <select id="refunds" onchange="validateFlow()">
+            <option value="">-- Selecionar --</option>
+            <option value="low">2 ou menos Refunds</option>
+            <option value="high">3 ou mais Refunds</option>
+        </select>
+    </div>
 
-            <div class="rule-row">
-                <span>V2: Conta Prime Ativa (Enabled)</span>
-                <input type="checkbox" class="score-check" onchange="runLogic()">
-            </div>
-
-            <div class="rule-row">
-                <span>V3: Sem Dívidas Pendentes</span>
-                <input type="checkbox" class="score-check" onchange="runLogic()">
-            </div>
-
-            <div class="rule-row">
-                <span>V4: Volume Alto (15+ ordens / 6 meses)</span>
-                <input type="checkbox" class="score-check" onchange="runLogic()">
-            </div>
-
-            <div class="rule-row" style="background: #ffebeb; border-radius: 4px;">
-                <span><strong>V5: Histórico (≤ 2 refunds / 30 dias)</strong></span>
-                <input type="checkbox" id="rule5" onchange="runLogic()">
-            </div>
-
-            <div class="rule-row">
-                <span>V6: Telefone Local (ES, IT, PT)</span>
-                <input type="checkbox" class="score-check" onchange="runLogic()">
-            </div>
-            
-            <div style="margin-top: 15px; text-align: right;">
-                <span class="label-text">Pontuação: <span id="scoreDisplay" class="counter-badge">0</span> / 6</span>
-            </div>
+    <div id="stepScore" class="step step-score hidden">
+        <span class="label-text">Validação de Perfil (Mínimo 4 de 5):</span>
+        
+        <div class="rule-row"><span>Cliente Recorrente (2+ ordens)</span> <input type="checkbox" class="check" onchange="validateFlow()"></div>
+        <div class="rule-row"><span>Conta Prime Ativa (Enabled)</span> <input type="checkbox" class="check" onchange="validateFlow()"></div>
+        <div class="rule-row"><span>Sem Dívidas Pendentes</span> <input type="checkbox" class="check" onchange="validateFlow()"></div>
+        <div class="rule-row"><span>Volume Alto (15+ ordens / 6 meses)</span> <input type="checkbox" class="check" onchange="validateFlow()"></div>
+        <div class="rule-row"><span>Telefone Local (PT)</span> <input type="checkbox" class="check" onchange="validateFlow()"></div>
+        
+        <div style="margin-top: 10px; text-align: right; font-size: 13px;">
+            Pontuação: <span id="scoreText" class="badge">0</span> / 5
         </div>
     </div>
 
@@ -153,56 +119,52 @@
 </div>
 
 <script>
-    function runLogic() {
-        const hasEvidence = document.getElementById('hasEvidence').value;
-        const rule5 = document.getElementById('rule5').checked;
-        const evalSection = document.getElementById('evaluationSection');
-        const resultDiv = document.getElementById('result');
-        
-        // 1. Verificar Prova Objetiva
-        if (hasEvidence === "" ) {
-            evalSection.className = "hidden";
-            resultDiv.style.display = "none";
+    function validateFlow() {
+        const evidence = document.getElementById('evidence').value;
+        const refunds = document.getElementById('refunds').value;
+        const stepRefunds = document.getElementById('stepRefunds');
+        const stepScore = document.getElementById('stepScore');
+        const result = document.getElementById('result');
+
+        // Reset inicial
+        result.style.display = "none";
+        stepRefunds.classList.add('hidden');
+        stepScore.classList.add('hidden');
+
+        // 1. Validar Evidência
+        if (evidence === "no") {
+            showResult("❌ NEGADO: Falta de evidência objetiva.", "status-no");
             return;
-        }
+        } else if (evidence === "yes") {
+            stepRefunds.classList.remove('hidden');
+        } else { return; }
 
-        if (hasEvidence === "no") {
-            evalSection.className = "hidden";
-            showResult("❌ NÃO REEMBOLSAR<br><small>Motivo: Sem prova objetiva.</small>", "status-no");
+        // 2. Validar Refunds
+        if (refunds === "high") {
+            showResult("❌ NEGADO: 3 ou mais refunds em 30 dias.", "status-no");
             return;
-        }
+        } else if (refunds === "low") {
+            stepScore.classList.remove('hidden');
+        } else { return; }
 
-        // Se tem prova, mostra as regras
-        evalSection.className = "visible";
-
-        // 2. Calcular Pontuação (incluindo a Regra 5 no total)
-        const checks = document.querySelectorAll('.score-check');
+        // 3. Validar Pontuação (4 em 5)
+        const checks = document.querySelectorAll('.check');
         let score = 0;
         checks.forEach(c => { if(c.checked) score++; });
-        if(rule5) score++;
-        
-        document.getElementById('scoreDisplay').innerText = score;
+        document.getElementById('scoreText').innerText = score;
 
-        // 3. Verificar Regra de Exceção (Regra 5 obrigatória)
-        // Se a Regra 5 for 0 (desmarcada), é proibido reembolsar independente do resto
-        if (!rule5) {
-            showResult("❌ NÃO REEMBOLSAR<br><small>Motivo: Falhou Regra 5 (> 2 refunds em 30 dias).</small>", "status-no");
-            return;
-        }
-
-        // 4. Verificar Regra 4/6
         if (score >= 4) {
-            showResult("✅ REEMBOLSO AUTORIZADO<br><small>Critérios 4/6 atingidos e Regra 5 validada.</small>", "status-ok");
+            showResult("✅ APROVADO: Critérios 4/5 atingidos.", "status-ok");
         } else {
-            showResult("❌ NÃO REEMBOLSAR<br><small>Pontuação insuficiente (" + score + "/6).</small>", "status-no");
+            showResult("❌ NEGADO: Pontuação insuficiente (" + score + "/5).", "status-no");
         }
     }
 
-    function showResult(text, className) {
-        const resultDiv = document.getElementById('result');
-        resultDiv.style.display = "block";
-        resultDiv.innerHTML = text;
-        resultDiv.className = className;
+    function showResult(text, css) {
+        const result = document.getElementById('result');
+        result.innerHTML = text;
+        result.className = css;
+        result.style.display = "block";
     }
 </script>
 
