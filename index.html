@@ -3,136 +3,149 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora Logística Pro</title>
+    <title>Validador Logístico Pro - v3</title>
     <style>
-        :root { --primary: #2c3e50; --success: #27ae60; --danger: #e74c3c; --warning: #f39c12; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f7f9; display: flex; justify-content: center; padding: 20px; }
-        .container { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); max-width: 450px; width: 100%; }
-        h2 { color: var(--primary); text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px; }
-        .form-group { margin-bottom: 15px; }
+        :root { --primary: #2c3e50; --success: #27ae60; --danger: #e74c3c; --warning: #f39c12; --blue: #3498db; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); max-width: 480px; width: 100%; }
+        h2 { color: var(--primary); text-align: center; margin-bottom: 25px; font-size: 22px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .full-width { grid-column: span 2; }
         label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px; color: #555; }
-        select, input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-        .info-table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: 12px; background: #fdfdfd; }
-        .info-table th, .info-table td { border: 1px solid #eee; padding: 8px; text-align: center; }
-        .info-table th { background: #f8f9fa; color: #666; }
-        #result { margin-top: 20px; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; }
-        .status-approve { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .status-reject { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-        .status-lead { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
-        .highlight { color: var(--danger); font-weight: bold; }
+        select, input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        
+        /* Quadro de Lotação */
+        .lotacao-card { background: var(--primary); color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center; }
+        .lotacao-number { font-size: 32px; font-weight: bold; display: block; }
+        .lotacao-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; }
+
+        /* Resultado */
+        #result { padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; font-size: 16px; margin-bottom: 20px; border: 2px solid transparent; }
+        .approve { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .reject { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        .lead { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+
+        .details { font-size: 12px; margin-top: 10px; color: #666; line-height: 1.4; text-align: left; background: #f9f9f9; padding: 10px; border-radius: 6px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Validador Logístico</h2>
+    <h2>Assistente de Split Logístico</h2>
 
-    <div class="form-group">
-        <label>Veículo do 1º Estafeta:</label>
-        <select id="vehicle" onchange="calculate()">
-            <option value="4">A Pé (4kg)</option>
-            <option value="9">Bicicleta (9kg)</option>
-            <option value="12">Motocicleta (12kg)</option>
-            <option value="15">Carro (15kg)</option>
-        </select>
+    <div class="lotacao-card">
+        <span class="lotacao-label">Lotação Máxima Recomendada</span>
+        <span id="maxRiders" class="lotacao-number">0</span>
+        <span style="font-size: 11px;">Estafetas no total para este pedido</span>
     </div>
 
-    <div class="form-group">
-        <label>Peso Total (kg):</label>
-        <input type="number" id="weight" step="0.1" placeholder="Ex: 20" oninput="calculate()">
+    <div id="result">Preencha os dados abaixo</div>
+
+    <div class="form-grid">
+        <div class="form-group full-width">
+            <label>Veículo do 1º Estafeta:</label>
+            <select id="vehicle" onchange="run()">
+                <option value="4">A Pé (4kg)</option>
+                <option value="9">Bicicleta (9kg)</option>
+                <option value="12" selected>Motocicleta (12kg)</option>
+                <option value="15">Carro (15kg)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Peso Total (kg):</label>
+            <input type="number" id="weight" step="0.1" value="0" oninput="run()">
+        </div>
+
+        <div class="form-group">
+            <label>Total de Sacos:</label>
+            <input type="number" id="bags" value="0" oninput="run()">
+        </div>
+
+        <div class="form-group">
+            <label>Estafetas em Curso:</label>
+            <input type="number" id="current" value="1" oninput="run()">
+        </div>
+
+        <div class="form-group" style="display:flex; align-items:center; gap:8px; grid-column: span 1;">
+            <input type="checkbox" id="bigItems" style="width:20px; height:20px;" onchange="run()">
+            <label style="margin:0">Itens Grandes?</label>
+        </div>
     </div>
 
-    <div class="form-group">
-        <label>Total de Sacos:</label>
-        <input type="number" id="bags" placeholder="Ex: 6" oninput="calculate()">
-    </div>
-
-    <div class="form-group">
-        <label>Estafetas JÁ no pedido:</label>
-        <input type="number" id="currentCouriers" value="1" oninput="calculate()">
-    </div>
-
-    <div class="form-group" style="display:flex; align-items:center; gap:10px; background:#f0f4f8; padding:10px; border-radius:6px;">
-        <input type="checkbox" id="bigItems" style="width:auto" onchange="calculate()">
-        <label style="margin:0">Artigos Grandes Dimensões?</label>
-    </div>
-
-    <div id="result"></div>
-
-    <table class="info-table" id="summaryTable" style="display:none">
-        <thead>
-            <tr>
-                <th>Capacidade Atual</th>
-                <th>Máx. Estafetas (Sacos)</th>
-                <th>Status do Rácio</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td id="tdCap">0kg</td>
-                <td id="tdMax">0</td>
-                <td id="tdRatio">-</td>
-            </tr>
-        </tbody>
-    </table>
+    <div id="debug" class="details"></div>
 </div>
 
 <script>
-    function calculate() {
-        const firstLimit = parseFloat(document.getElementById('vehicle').value);
+    function run() {
+        const v1Limit = parseFloat(document.getElementById('vehicle').value);
         const weight = parseFloat(document.getElementById('weight').value) || 0;
         const bags = parseInt(document.getElementById('bags').value) || 0;
-        const current = parseInt(document.getElementById('currentCouriers').value) || 1;
+        const current = parseInt(document.getElementById('current').value) || 1;
         const bigItems = document.getElementById('bigItems').checked;
-        const res = document.getElementById('result');
-        const table = document.getElementById('summaryTable');
 
-        const MOTO = 12;
-        res.style.display = "block";
-        table.style.display = "table";
+        const MOTO_LIMIT = 12;
 
-        // 1. Limite absoluto por sacos (Sacos / 2)
-        const maxCouriersByBags = Math.floor(bags / 2);
+        // 1. CÁLCULO DE LIMITES
+        // Limite por Sacos: Máximo de estafetas mantendo rácio de 2 sacos/pessoa
+        const limitByBags = Math.floor(bags / 2);
+
+        // Limite por Peso: Quantas pessoas (V1 + Motas) são precisas para cobrir o peso
+        let limitByWeight = 1;
+        if (weight > v1Limit) {
+            limitByWeight = 1 + Math.ceil((weight - v1Limit) / MOTO_LIMIT);
+        }
+
+        // Lotação Máxima é o que fizer sentido em ambos (não podemos exceder os sacos)
+        const absoluteMax = Math.max(1, limitByBags); 
+        // Nota: Se o peso exigir 5 pessoas mas só há 4 sacos, o limite é 2 pessoas (pelo rácio de sacos)
         
-        // 2. Capacidade atual da equipa
-        const currentCap = firstLimit + ((current - 1) * MOTO);
+        document.getElementById('maxRiders').innerText = absoluteMax;
 
-        // Atualizar Quadro Informativo
-        document.getElementById('tdCap').innerText = currentCap + "kg";
-        document.getElementById('tdMax').innerText = maxCouriersByBags;
-        document.getElementById('tdRatio').innerText = (bags/current).toFixed(1) + " sacos/pax";
+        const resDiv = document.getElementById('result');
+        const debugDiv = document.getElementById('debug');
 
         // --- LÓGICA DE DECISÃO ---
+        
+        let decision = "";
+        let style = "";
 
-        // Prioridade 1: Se já tem o máximo de estafetas que os sacos permitem
-        if (current >= maxCouriersByBags) {
-            showResult("❌ REJEITAR AJUDA<br><small>Lotação máxima atingida para " + bags + " sacos.</small>", "status-reject");
-            return;
+        if (bags <= 2) {
+            decision = "❌ REJEITAR AJUDA";
+            style = "reject";
+            var reason = "Apenas 2 sacos: Um estafeta deve levar ambos.";
+        } 
+        else if (current >= absoluteMax) {
+            decision = "❌ REJEITAR AJUDA";
+            style = "reject";
+            var reason = "Lotação máxima atingida ("+absoluteMax+"). Não há sacos suficientes para dividir mais.";
         }
-
-        // Prioridade 2: Se o peso cabe no que já lá está
-        if (weight <= currentCap) {
+        else if (weight <= (v1Limit + (current-1)*MOTO_LIMIT)) {
             if (bigItems) {
-                showResult("⚠️ CONSULTAR LEAD<br><small>Peso OK, mas itens grandes requerem validação.</small>", "status-lead");
+                decision = "⚠️ CONSULTAR LEAD";
+                style = "lead";
+                var reason = "Peso OK para os estafetas atuais, mas itens grandes requerem análise manual.";
             } else {
-                showResult("❌ REJEITAR AJUDA<br><small>A equipa atual suporta o peso (" + currentCap + "kg).</small>", "status-reject");
+                decision = "❌ REJEITAR AJUDA";
+                style = "reject";
+                var reason = "Os estafetas atuais têm capacidade para o peso total.";
             }
-            return;
+        }
+        else {
+            decision = "✅ ADICIONAR +1 ESTAFETA";
+            style = "approve";
+            var reason = "Peso excede capacidade atual e há margem nos sacos para dividir.";
         }
 
-        // Prioridade 3: Se o peso excede E ainda há margem nos sacos para +1
-        if (weight > currentCap && (current + 1) <= maxCouriersByBags) {
-            showResult("✅ ADICIONAR +1 MOTO<br><small>Peso excede a capacidade e o rácio de sacos permite.</small>", "status-approve");
-        } else {
-            showResult("❌ REJEITAR AJUDA<br><small>Impossível dividir mais sem comprometer a eficiência.</small>", "status-reject");
-        }
+        resDiv.innerText = decision;
+        resDiv.className = style;
+        debugDiv.innerHTML = `<strong>Análise:</strong><br>
+            • Capacidade da Equipa Atual: ${(v1Limit + (current-1)*MOTO_LIMIT)}kg<br>
+            • Limite por Sacos: ${limitByBags} estafetas máx.<br>
+            • Justificação: ${reason}`;
     }
 
-    function showResult(txt, cls) {
-        const d = document.getElementById('result');
-        d.innerHTML = txt;
-        d.className = cls;
-    }
+    run(); // Iniciar no load
 </script>
 
 </body>
